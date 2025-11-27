@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>出嫁日 · 天赐良缘</title>
+    
+    <!-- 引入字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 0. 全局配置与变量 --- */
+        :root {
+            /* 主色调 */
+            --red: #c02c20;
+            --dark-red: #8a1c13;
+            /* 辅助色 */
+            --pink: #ffe6ea;
+            --gold: #d4af37;
+            --text-color: #444;
+            --sub-text: #d4a0a0;
+            --bg-color: #FDFBF7;
+            
+            /* 字体 */
+            --font-serif: 'Noto Serif SC', serif;
+            --font-art: 'Ma Shan Zheng', cursive;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: var(--font-serif);
+            width: 100vw; height: 100vh;
+        }
+
+        /* --- 新增：动态纹理背景 --- */
+        .global-animated-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -10; pointer-events: none; overflow: hidden;
+        }
+
+        /* 层1: 缓慢移动的点阵纹理 */
+        .bg-pattern {
+            position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background-image: radial-gradient(rgba(192, 44, 32, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: bgMove 60s linear infinite;
+        }
+
+        /* 层2: 光晕呼吸 */
+        .bg-glow {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(255, 230, 234, 0.4), transparent 80%);
+            animation: bgBreathe 5s ease-in-out infinite alternate;
+        }
+
+        @keyframes bgMove {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(-50px, -50px) rotate(2deg); }
+        }
+        @keyframes bgBreathe {
+            0% { opacity: 0.3; transform: scale(1); }
+            100% { opacity: 0.6; transform: scale(1.05); }
+        }
+
+        /* --- 新增：顶部进度条 --- */
+        .progress-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 4px;
+            background: rgba(0,0,0,0.05); z-index: 1000;
+        }
+        .progress-bar {
+            height: 100%; width: 20%; /* 初始宽度 1/5 */
+            background: linear-gradient(to right, var(--red), #ff5e57);
+            box-shadow: 0 0 8px rgba(192, 44, 32, 0.4);
+            transition: width 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border-bottom-right-radius: 2px;
+            border-top-right-radius: 2px;
+        }
+
+        /* --- 1. 花瓣系统 --- */
+        .petal-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 100; overflow: hidden;
+        }
+        
+        .petal {
+            position: absolute; top: -50px; opacity: 0.8; will-change: transform;
+        }
+
+        @keyframes petalFall {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); }
+            100% { transform: translateY(110vh) translateX(var(--drift-x)) rotate(var(--rot-end)); }
+        }
+
+        /* --- 2. 页面容器 --- */
+        .section {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; z-index: 10;
+        }
+        
+        .section.active {
+            display: flex;
+            animation: fadeInPage 0.8s ease-out forwards;
+        }
+
+        @keyframes fadeInPage {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 3. 首页 (P1) --- */
+        #page-1 { justify-content: center; align-items: center; text-align: center; }
+        
+        .title-group { position: relative; z-index: 5; }
+        .main-title { font-size: 5rem; color: var(--red); font-family: var(--font-art); margin: 0; line-height: 1.1; text-shadow: 2px 2px 4px rgba(192,44,32,0.1); }
+        .sub-title { font-size: 1.8rem; color: var(--sub-text); font-family: var(--font-art); margin: 10px 0 20px 0; letter-spacing: 5px; }
+        
+        .couple-names {
+            font-size: 1.5rem; color: var(--text-color); font-weight: 700;
+            margin-top: 20px; border-top: 1px solid var(--sub-text); border-bottom: 1px solid var(--sub-text);
+            padding: 10px 30px; display: inline-block;
+        }
+        .couple-names span { margin: 0 10px; color: var(--red); }
+        /* 日期样式更新 */
+        .date-text { margin-top: 10px; font-size: 1rem; color: #666; letter-spacing: 2px; font-weight: bold; }
+
+        /* --- 4. 舞台区 (P2-P4) --- */
+        .stage-area {
+            position: absolute; top: 0; width: 100%; height: 70%;
+            display: flex; justify-content: center; align-items: center;
+            perspective: 1000px;
+        }
+
+        .red-line-svg {
+            position: absolute; top: 50%; left: 0; width: 100%; height: 80px;
+            transform: translateY(-50%); z-index: 0; pointer-events: none;
+            filter: drop-shadow(0 2px 3px rgba(192,44,32,0.2));
+        }
+
+        .detail-module {
+            position: absolute; z-index: 1;
+            font-family: var(--font-art); color: var(--gold); font-size: 1.2rem;
+            writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 3px;
+            opacity: 0; animation: fadeInSlow 1s ease forwards 1s;
+        }
+        .detail-module.left { left: 10%; top: 20%; }
+        .detail-module.right { right: 10%; bottom: 30%; }
+
+        .photo-wrapper {
+            display: flex; justify-content: space-around; width: 100%; max-width: 800px;
+            z-index: 2; align-items: center;
+        }
+
+        .photo-card {
+            width: 42%; max-width: 260px;
+            background: #fff; padding: 6px;
+            box-shadow: 0 0 0 1px var(--gold), 0 10px 25px rgba(0,0,0,0.15);
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+        .photo-card:hover { transform: scale(1.03) !important; z-index: 10; }
+        
+        .photo-card::after {
+            content: ''; position: absolute; top: 6px; left: 6px; right: 6px; bottom: 6px;
+            border: 1px solid rgba(212, 175, 55, 0.3); pointer-events: none;
+        }
+
+        .photo-card img { width: 100%; display: block; aspect-ratio: 3/4; object-fit: cover; background: #eee; }
+
+        /* --- 5. 文字区 (P2-P4) --- */
+        .text-area {
+            position: absolute; bottom: 0; width: 100%; height: 30%;
+            background: linear-gradient(to top, #fff 80%, rgba(255,255,255,0.8));
+            border-top: 1px solid rgba(212, 175, 55, 0.2);
+            padding: 20px; box-sizing: border-box;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 10;
+        }
+
+        .story-text {
+            font-family: var(--font-art); font-size: 1.3rem; color: var(--red);
+            line-height: 1.6; text-align: center; margin-bottom: 20px;
+            min-height: 3em;
+        }
+        .cursor { display: inline-block; width: 2px; height: 1.2em; background: var(--red); animation: blink 1s infinite; vertical-align: middle; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .next-btn {
+            padding: 8px 30px; border: 1px solid var(--red); color: var(--red);
+            background: transparent; border-radius: 20px; font-size: 0.9rem;
+            cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(192,44,32,0.1);
+        }
+        .next-btn:hover { background: var(--pink); border-color: var(--pink); color: var(--dark-red); transform: translateY(-2px); }
+
+        /* --- 6. 婚书页 (P5) --- */
+        #page-5 { justify-content: center; align-items: center; }
+        
+        .marriage-cert {
+            position: relative; width: 85%; max-width: 500px;
+            background: #fff; padding: 40px 30px;
+            border: 2px solid var(--red);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .marriage-cert::before {
+            content: ''; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px;
+            border: 1px solid var(--gold);
+        }
+
+        .cert-title { font-size: 2.5rem; color: var(--red); font-family: var(--font-art); margin-bottom: 30px; }
+        .cert-body { 
+            font-family: var(--font-art); font-size: 1.2rem; color: #444; line-height: 1.8; 
+            text-align: justify; text-align-last: center; margin-bottom: 40px;
+        }
+        
+        .signature-area { display: flex; justify-content: space-between; padding: 0 20px; margin-top: 20px; font-family: var(--font-art); font-size: 1.1rem; }
+        .sig-box { text-align: center; color: #666; }
+        .sig-line { width: 80px; height: 1px; background: #999; margin: 5px auto; transform: rotate(-2deg); }
+        .sig-name { font-family: 'cursive'; color: #000; font-size: 1.4rem; transform: rotate(-5deg) translateY(-5px); display: block;}
+
+        .stamp {
+            position: absolute; width: 80px; height: 80px; opacity: 0.8; mix-blend-mode: multiply;
+        }
+        .stamp-1 { bottom: 20px; right: 20px; transform: rotate(-15deg); }
+
+        .sparkle {
+            position: absolute; width: 4px; height: 4px; background: var(--gold);
+            border-radius: 50%; opacity: 0; pointer-events: none;
+            animation: riseUp 3s ease-out infinite;
+        }
+        @keyframes riseUp { 0% { opacity: 0; transform: translateY(20px) scale(0); } 50% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-30px) scale(0); } }
+
+        /* --- 7. 过渡提示浮层 --- */
+        #toast {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7); color: #fff; padding: 10px 20px;
+            border-radius: 5px; font-family: var(--font-art); font-size: 1.2rem;
+            opacity: 0; pointer-events: none; z-index: 999; transition: opacity 0.5s;
+        }
+
+        /* --- 8. 动画 --- */
+        .anim-drop .photo-card { opacity: 0; transform-origin: top center; }
+        .anim-drop .photo-card:nth-child(1) { animation: dropSway 1.5s ease-out forwards 0.2s; }
+        .anim-drop .photo-card:nth-child(2) { animation: dropSway 1.5s ease-out forwards 0.5s; }
+        @keyframes dropSway {
+            0% { transform: translateY(-100vh) rotate(5deg); opacity: 0; }
+            60% { transform: translateY(20px) rotate(-3deg); opacity: 1; }
+            80% { transform: translateY(-5px) rotate(2deg); }
+            100% { transform: translateY(0) rotate(0); opacity: 1; }
+        }
+
+        .anim-fly .photo-card { opacity: 0; }
+        .anim-fly .photo-card:nth-child(1) { animation: flyLeft 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        .anim-fly .photo-card:nth-child(2) { animation: flyRight 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards 0.3s; margin-top: 30px; }
+        @keyframes flyLeft { from { transform: translateX(-120%) rotate(-10deg); opacity: 0; } to { transform: translateX(0) rotate(-3deg); opacity: 1; } }
+        @keyframes flyRight { from { transform: translateX(120%) rotate(10deg); opacity: 0; } to { transform: translateX(0) rotate(3deg); opacity: 1; } }
+
+        .anim-flip .photo-card { opacity: 0; backface-visibility: hidden; }
+        .anim-flip .photo-card:nth-child(1) { animation: flipCard 1.2s ease-out forwards; }
+        .anim-flip .photo-card:nth-child(2) { animation: flipCard 1.2s ease-out forwards 0.3s; margin-top: 30px; }
+        @keyframes flipCard {
+            0% { transform: perspective(800px) rotateY(90deg); opacity: 0; box-shadow: -20px 20px 20px rgba(0,0,0,0.5); }
+            100% { transform: perspective(800px) rotateY(0); opacity: 1; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+        }
+
+        @media screen and (max-width: 480px) {
+            .main-title { font-size: 4rem; }
+            .stage-area { height: 68%; }
+            .text-area { height: 32%; padding: 15px; }
+            .photo-card { width: 45%; }
+            .marriage-cert { width: 90%; padding: 30px 20px; }
+            .cert-body { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 动态背景层 (新增) -->
+    <div class="global-animated-bg">
+        <div class="bg-pattern"></div>
+        <div class="bg-glow"></div>
+    </div>
+
+    <!-- 进度条 (新增) -->
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- 花瓣容器 -->
+    <div class="petal-container" id="petalContainer"></div>
+
+    <!-- 过渡提示 -->
+    <div id="toast"></div>
+
+    <!-- 1. 首页 -->
+    <div id="page-1" class="section active">
+        <div class="title-group">
+            <h1 class="main-title">出嫁日</h1>
+            <h2 class="sub-title">天赐良缘</h2>
+            <div class="couple-names">
+                杨娜 <span>&</span> 贾越鸣
+            </div>
+            <!-- 日期修改 -->
+            <p class="date-text">2025.10.19 · 农历八月廿八</p>
+        </div>
+        <button class="next-btn" onclick="app.goToPage(2)" style="margin-top: 50px;">开启幸福篇章</button>
+    </div>
+
+    <!-- 2. 红妆初成 -->
+    <div id="page-2" class="section">
+        <svg style="position:absolute; top:0; right:0; width:150px; opacity:0.6; z-index:1;" viewBox="0 0 100 100">
+            <path d="M100,0 C80,20 50,10 40,40 M40,40 Q30,60 10,50" stroke="#8a1c13" fill="none" stroke-width="2"/>
+            <circle cx="40" cy="40" r="3" fill="#ffe6ea"/>
+            <circle cx="10" cy="50" r="3" fill="#ffe6ea"/>
+        </svg>
+
+        <div class="stage-area">
+            <svg class="red-line-svg" viewBox="0 0 1000 100" preserveAspectRatio="none">
+                <path fill="none" stroke="#c02c20" stroke-width="2" stroke-linecap="round">
+                    <animate attributeName="d" dur="5s" repeatCount="indefinite"
+                        values="M0,50 Q500,80 1000,50; M0,50 Q500,20 1000,50; M0,50 Q500,80 1000,50" />
+                </path>
+            </svg>
+            <div class="detail-module left">梳妆</div>
+            <div class="photo-wrapper anim-drop">
+                <div class="photo-card"><img src="tup1.jpg" alt="红妆1"></div>
+                <div class="photo-card"><img src="tup2.jpg" alt="红妆2"></div>
+            </div>
+        </div>
+        <div class="text-area">
+            <div class="story-text" id="text-2"></div>
+            <button class="next-btn" onclick="app.goToPage(3)">下一页</button>
+        </div>
+    </div>
+
+    <!-- 3. 缘分羁绊 -->
+    <div id="page-3" class="section">
+        <div class="stage-area">
+            <svg class="red-line-svg" viewBox="0 0 1000 100" preserveAspectRatio="none">
+                <path fill="none" stroke="#c02c20" stroke-width="2">
+                    <animate attributeName="d" dur="6s" repeatCount="indefinite"
+                         values="M0,70 Q300,30 600,70 T1200,70; M0,60 Q300,90 600,60 T1200,60; M0,70 Q300,30 600,70 T1200,70" />
+                </path>
+            </svg>
+            <div class="detail-module right" style="color:var(--sub-text)">初见</div>
+            <div class="photo-wrapper anim-fly">
+                <div class="photo-card"><img src="tup3.jpg" alt="相识1"></div>
+                <div class="photo-card"><img src="tup4.jpg" alt="相识2"></div>
+            </div>
+        </div>
+        <div class="text-area">
+            <div class="story-text" id="text-3"></div>
+            <button class="next-btn" onclick="app.goToPage(4)">下一页</button>
+        </div>
+    </div>
+
+    <!-- 4. 结发为夫妻 -->
+    <div id="page-4" class="section">
+        <div class="stage-area">
+            <svg class="red-line-svg" viewBox="0 0 1000 100" preserveAspectRatio="none">
+                <path fill="none" stroke="#c02c20" stroke-width="2">
+                    <animate attributeName="d" dur="7s" repeatCount="indefinite"
+                        values="M0,40 Q400,90 800,40 T1200,40; M0,50 Q400,10 800,50 T1200,50; M0,40 Q400,90 800,40 T1200,40" />
+                </path>
+            </svg>
+            <div class="detail-module left">信物</div>
+            <div class="photo-wrapper anim-flip">
+                <div class="photo-card"><img src="tup5.jpg" alt="承诺1"></div>
+                <div class="photo-card"><img src="tup6.jpg" alt="承诺2"></div>
+            </div>
+        </div>
+        <div class="text-area">
+            <div class="story-text" id="text-4"></div>
+            <button class="next-btn" onclick="app.goToPage(5)">查看婚书</button>
+        </div>
+    </div>
+
+    <!-- 5. 婚书 -->
+    <div id="page-5" class="section">
+        <div class="marriage-cert">
+            <div class="cert-title">婚书</div>
+            <div class="cert-body" id="cert-text"></div>
+            
+            <div class="signature-area">
+                <div class="sig-box">
+                    <span class="sig-name">贾越鸣</span>
+                    <div class="sig-line"></div>
+                    <small>新郎</small>
+                </div>
+                <div class="sig-box">
+                    <span class="sig-name">杨娜</span>
+                    <div class="sig-line"></div>
+                    <small>新娘</small>
+                </div>
+            </div>
+
+            <svg class="stamp stamp-1" viewBox="0 0 100 100">
+                <rect x="5" y="5" width="90" height="90" fill="none" stroke="#c02c20" stroke-width="3"/>
+                <text x="50" y="65" font-family="'Ma Shan Zheng'" font-size="50" fill="#c02c20" text-anchor="middle">良缘</text>
+            </svg>
+        </div>
+        
+        <div id="sparkles"></div>
+
+        <button class="next-btn" onclick="app.goToPage(1)" style="margin-top: 30px; position:relative; z-index:10;">返回首页</button>
+    </div>
+
+    <script>
+        const app = {
+            config: {
+                texts: {
+                    2: "晨妆初上，黛眉轻描。镜中人面若桃花，一针一线皆是父母的牵挂，今日红妆，只为赴那白头之约。",
+                    3: "那年深秋，街角的一次回眸，成了此生最深的羁绊。既许一人以偏爱，愿尽余生之慷慨。",
+                    4: "结发为夫妻，恩爱两不疑。从今往后，风雪是你，平淡是你，目光所至也是你。",
+                    5: "两姓联姻，一堂缔约，良缘永结，匹配同称。看此日桃花灼灼，宜室宜家，卜他年瓜瓞绵绵，尔昌尔炽。谨以白头之约，书向鸿笺，好将红叶之盟，载明鸳谱。"
+                },
+                transitions: {
+                    2: "红妆待嫁，共赴佳期",
+                    3: "一眼万年，缘定三生",
+                    4: "执子之手，与子偕老",
+                    5: "白头之约，书向鸿笺"
+                }
+            },
+
+            init: function() {
+                this.startPetalEngine();
+            },
+
+            goToPage: function(pageNum) {
+                const currentSection = document.querySelector('.section.active');
+                const nextSection = document.getElementById('page-' + pageNum);
+                
+                // 1. 更新进度条 (总页数5)
+                const progressPercentage = (pageNum / 5) * 100;
+                document.getElementById('progressBar').style.width = progressPercentage + '%';
+
+                // 2. 播放过渡提示
+                if (this.config.transitions[pageNum]) {
+                    this.showToast(this.config.transitions[pageNum]);
+                }
+
+                if (currentSection) currentSection.classList.remove('active');
+                nextSection.classList.add('active');
+
+                this.resetAnimations(nextSection, pageNum);
+
+                if (pageNum >= 2 && pageNum <= 4) {
+                    this.typeWriter(document.getElementById('text-' + pageNum), this.config.texts[pageNum]);
+                } else if (pageNum === 5) {
+                    this.typeWriter(document.getElementById('cert-text'), this.config.texts[5], 50);
+                    this.createSparkles();
+                }
+
+                this.burstPetals();
+            },
+
+            resetAnimations: function(section, pageNum) {
+                const photoWrapper = section.querySelector('.photo-wrapper');
+                if (photoWrapper) {
+                    const newWrapper = photoWrapper.cloneNode(true);
+                    photoWrapper.parentNode.replaceChild(newWrapper, photoWrapper);
+                }
+                const detail = section.querySelector('.detail-module');
+                if(detail) {
+                    const newDetail = detail.cloneNode(true);
+                    detail.parentNode.replaceChild(newDetail, detail);
+                }
+            },
+
+            typeWriter: function(element, text, speed = 80) {
+                element.innerHTML = '<span class="cursor"></span>'; 
+                let i = 0;
+                element.dataset.typing = "true";
+                function type() {
+                    if (i < text.length) {
+                        element.innerHTML = text.substring(0, i + 1) + '<span class="cursor"></span>';
+                        i++;
+                        setTimeout(type, speed);
+                    } else {
+                        const cursor = element.querySelector('.cursor');
+                        if(cursor) { cursor.style.animation = 'none'; cursor.style.opacity = '0'; }
+                    }
+                }
+                type();
+            },
+
+            showToast: function(msg) {
+                const toast = document.getElementById('toast');
+                toast.innerText = msg;
+                toast.style.opacity = 1;
+                setTimeout(() => { toast.style.opacity = 0; }, 1500);
+            },
+
+            createSparkles: function() {
+                const container = document.getElementById('sparkles');
+                container.innerHTML = '';
+                for(let i=0; i<20; i++) {
+                    const span = document.createElement('div');
+                    span.className = 'sparkle';
+                    span.style.left = Math.random() * 80 + 10 + '%';
+                    span.style.top = Math.random() * 80 + 10 + '%';
+                    span.style.animationDelay = Math.random() * 2 + 's';
+                    container.appendChild(span);
+                }
+            },
+
+            startPetalEngine: function() {
+                const container = document.getElementById('petalContainer');
+                const shapes = [
+                    'M10,0 C20,0 20,10 10,20 C0,10 0,0 10,0', 
+                    'M10,0 Q20,10 10,25 Q0,10 10,0'
+                ];
+
+                const createPetal = () => {
+                    const petal = document.createElement('div');
+                    petal.className = 'petal';
+                    const shapeType = Math.random() > 0.6 ? 1 : 0;
+                    const size = Math.random() * 10 + 10;
+                    
+                    petal.innerHTML = `
+                        <svg width="${size}" height="${size}" viewBox="0 0 20 25" style="overflow:visible">
+                            <path d="${shapes[shapeType]}" fill="url(#grad${shapeType})" />
+                            <defs>
+                                <linearGradient id="grad0" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#ffe6ea;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#ffb6c1;stop-opacity:1" />
+                                </linearGradient>
+                                <linearGradient id="grad1" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#ffc0cb;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#e6a8d7;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    `;
+
+                    const startLeft = Math.random() * 100;
+                    const duration = Math.random() * 5 + 6;
+                    const driftX = (Math.random() - 0.5) * 150 + 'px';
+                    const rotEnd = Math.random() * 720 + 'deg';
+
+                    petal.style.left = startLeft + 'vw';
+                    petal.style.setProperty('--drift-x', driftX);
+                    petal.style.setProperty('--rot-end', rotEnd);
+                    petal.style.animation = `petalFall ${duration}s linear forwards`;
+                    petal.style.opacity = Math.random() * 0.4 + 0.6;
+                    petal.style.zIndex = Math.random() > 0.5 ? 101 : 9;
+
+                    container.appendChild(petal);
+                    setTimeout(() => { petal.remove(); }, duration * 1000);
+                };
+                setInterval(createPetal, 600);
+            },
+
+            burstPetals: function() {
+                // 切换时额外生成几个花瓣
+            }
+        };
+
+        window.onload = function() {
+            app.init();
+        };
+
+    </script>
+</body>
+</html>
